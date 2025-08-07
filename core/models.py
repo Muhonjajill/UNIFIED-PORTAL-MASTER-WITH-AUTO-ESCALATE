@@ -2,6 +2,11 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import timedelta
+from core.utilss.escalation_constants import ESCALATION_TIME_LIMITS, ESCALATION_FLOW
+
+
+
+from core.utilss.escalation_rules import send_escalation_email
 
 class EmailOTP(models.Model):
         user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -123,19 +128,35 @@ class ProblemCategory(models.Model):
         return f"{self.name} ({self.brts_unit.name})"
     
 class VersionControl(models.Model):
+
+    MANUFACTURER_CHOICES = [
+        ('GRG Banking', 'GRG Banking'),
+        ('Hitachi', 'Hitachi'),
+    ]
+    
+    manufacturer = models.CharField(
+        max_length=100,
+        choices=MANUFACTURER_CHOICES,
+        default='GRG Banking'
+    )
     terminal = models.ForeignKey(Terminal, on_delete=models.CASCADE)
-    manufacturer = models.CharField(max_length=100)
+    #manufacturer = models.CharField(max_length=100)
     template = models.CharField(max_length=100)
     firmware = models.CharField(max_length=100)
-    xfs = models.CharField(max_length=100,  default='N/A')  
-    ejournal = models.CharField(max_length=100,  default='N/A') 
-    responsible = models.CharField(max_length=100,  default='N/A')  
-    app_version = models.CharField(max_length=100,  default='1.0.0') 
+    xfs = models.CharField(max_length=100,  blank=True, null=True)  
+    ejournal = models.CharField(max_length=100,  blank=True, null=True) 
+    #responsible = models.CharField(max_length=100,  default='N/A')  
+    app_version = models.CharField(max_length=100, blank=True, null=True)
+    # New fields
+    neo_atm = models.CharField(max_length=100, blank=True, null=True)
+    brits = models.CharField(max_length=100, blank=True, null=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     
 
     def __str__(self):
         return f"{self.terminal} - {self.firmware}"
+    
 class VersionComment(models.Model):
     version = models.ForeignKey(VersionControl, related_name='comments', on_delete=models.CASCADE)
     author = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
@@ -163,7 +184,7 @@ class Ticket(models.Model):
         ('in_progress', 'In Progress'),
         ('resolved', 'Resolved'),
         ('closed', 'Closed'),
-        ('escalated', 'Escalated'), 
+        #('escalated', 'Escalated'), 
     ]
 
     """ISSUE_TYPES = [
@@ -219,11 +240,26 @@ class Ticket(models.Model):
     escalation_reason = models.TextField(null=True, blank=True)
     current_escalation_level = models.CharField(max_length=20, choices=ESCALATION_LEVELS, blank=True, null=True)
 
+    # Optional: store recommended guidance for UI
+    escalation_action = models.TextField(null=True, blank=True)
+    escalation_type = models.CharField(max_length=100, null=True, blank=True)
+
+
+
     # Optional: to escalate to another user
     # escalated_to = models.ForeignKey(User, null=True, blank=True, related_name='tickets_escalated_to', on_delete=models.SET_NULL)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if self.problem_category and self.priority:
+            from core.utilss.escalation import get_escalation_guidance
+            guidance = get_escalation_guidance(self.problem_category.name, self.priority)
+            self.escalation_type = guidance['escalation_type']
+            self.escalation_action = guidance['escalation_action']
+            self.current_escalation_level = guidance['escalation_tier']
+        super().save(*args, **kwargs)
 
 
 
@@ -251,6 +287,8 @@ class EscalationHistory(models.Model):
         to_level = models.CharField(max_length=20, choices=ESCALATION_LEVELS )
         note = models.TextField(blank=True)
         timestamp = models.DateTimeField(auto_now_add=True)
+
+        #send_escalation_email(ticket, next_level)  # ✅ Add this line    
 
 class TicketComment(models.Model):
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='comments')

@@ -7,4 +7,5 @@ class CoreConfig(AppConfig):
 
     def ready(self):
         from . import signals
+        
 

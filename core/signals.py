@@ -8,7 +8,8 @@ from core.models import EscalationHistory, File, Profile
 from django.core.exceptions import ObjectDoesNotExist
 
 from core.views import escalate_ticket, notify_group
-
+from core.models import EscalationHistory
+from core.utilss.escalation_rules import send_escalation_email
 
 @receiver(post_migrate)
 def setup_groups_and_permissions(sender, **kwargs):
@@ -170,3 +171,9 @@ def send_escalation_notification(sender, instance, **kwargs):
         # Handle case when no email group is found for the escalation level
         print(f"No email group found for escalation level {instance.to_level}")
 
+@receiver(post_save, sender=EscalationHistory)
+def handle_escalation_email(sender, instance, created, **kwargs):
+    if created:
+        ticket = instance.ticket
+        next_level = instance.to_level
+        send_escalation_email(ticket, next_level)

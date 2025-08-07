@@ -1,159 +1,118 @@
-.page-container {
-  background: #ffffff;
+/* Container */
+.container {
   padding: 2rem;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  margin-top: 2rem;
-  color: #212529;
 }
 
-.page-container h2 {
-  color: #343a40;
+/* Heading */
+.container h2 {
   margin-bottom: 1rem;
-  font-size: 1.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  font-weight: bold;
 }
 
-.page-container p {
-  color: #6c757d;
-  margin-bottom: 1.5rem;
-}
-
-.version-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  align-items: flex-start;
-}
-
-.version-form .form-group {
-  flex: 1 1 300px;
-  display: flex;
-  flex-direction: column;
-}
-
-.version-form label {
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-  color: #495057;
-}
-
-.version-form input,
-.version-form select,
-.version-form textarea {
-  padding: 10px;
-  border: 1px solid #ced4da;
-  border-radius: 6px;
-  font-size: 1rem;
-  background-color: #f8f9fa;
-  color: #212529;
-}
-
-.version-form input:focus,
-.version-form select:focus,
-.version-form textarea:focus {
-  outline: none;
-  border-color: #007bff;
-  background-color: #ffffff;
-  box-shadow: 0 0 0 0.15rem rgba(0, 123, 255, 0.25);
-}
-
-.form-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.form-buttons .btn {
-  padding: 10px 18px;
-  border-radius: 6px;
+/* Create Button */
+button.btn-success {
   font-weight: 500;
-  transition: all 0.3s ease;
-  text-decoration: none;
-  display: inline-block;
-  text-align: center;
 }
 
-.btn-danger {
-  background-color: #007bff;
-  color: #fff;
+/* Table Styles */
+#versionTableContainer {
+  overflow-x: auto;
+}
+.version-table td:nth-child(5),
+.version-table th:nth-child(5) {
+  white-space: nowrap;
+  color: #555;
 }
 
-.btn-danger:hover {
-  background-color: #0056b3;
-}
-
-.btn-secondary {
-  background-color: #6c757d;
-  color: #fff;
-}
-
-.btn-secondary:hover {
-  background-color: #5a6268;
-}
-
-.btn-outline-light {
-  background-color: transparent;
-  border: 1px solid #ced4da;
-  color: #495057;
-}
-
-.btn-outline-light:hover {
-  background-color: #f1f3f5;
-}
-
-.version-table {
+#versionTableContainer table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 1.5rem;
-  background-color: #ffffff;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.04);
 }
 
-.version-table th,
-.version-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #e9ecef;
-  text-align: left;
-  color: #212529;
+#versionTableContainer th,
+#versionTableContainer td {
+  text-align: center;
+  vertical-align: middle;
+  padding: 12px;
+  font-size: 0.95rem;
 }
 
-.version-table th {
+#versionTableContainer th {
+  background-color: #343a40;
+  color: #fff;
+}
+
+/* version_control.css */
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 40px;
   background-color: #f8f9fa;
-  font-weight: 600;
-  color: #495057;
+  border-radius: 16px;
+  margin-bottom: 25px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
-.version-table tbody tr:hover {
-  background-color: #f1f3f5;
+.filters-row label {
+  font-weight: 500;
+  margin-right: 6px;
+  color: #333;
 }
 
-.version-table td:last-child {
-  white-space: nowrap;
+.filter-select {
+  padding: 8px 12px;
+  font-size: 15px;
+  border: 1px solid #ccc;
+  border-radius: 16px;
+  min-width: 200px;
+  background-color: #fff;
+  transition: border-color 0.3s;
 }
 
-@media (max-width: 768px) {
-  .version-form {
-    flex-direction: column;
-  }
+.filter-select:focus {
+  border-color: #007bff;
+  outline: none;
+}
 
-  .version-form .form-group,
-  .form-buttons .btn {
-    width: 100%;
-  }
 
-  .form-buttons {
-    flex-direction: column;
-  }
+/* Modal Header */
+.modal-header {
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #dee2e6;
+}
 
-  .version-table th,
-  .version-table td {
-    font-size: 0.95rem;
-  }
+/* Form Fields */
+#versionForm .form-group {
+  margin-bottom: 1rem;
+}
+
+#versionForm label {
+  font-weight: 500;
+}
+
+#versionForm input,
+#versionForm select,
+#versionForm textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+/* Modal Footer Buttons */
+.modal-footer .btn {
+  min-width: 100px;
+}
+
+.modal-footer .btn-primary {
+  background-color: #007bff;
+  border-color: #007bff;
+}
+
+.modal-footer .btn-secondary {
+  background-color: #6c757d;
+  border-color: #6c757d;
 }

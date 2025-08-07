@@ -1042,11 +1042,19 @@ def tickets(request):
         Q(problem_category__name__icontains=query)
     ).order_by('-created_at')
 
+    # Handle status and escalation filters
     if status_filter:
-        if status_filter == 'escalated':
+        if status_filter.lower() == 'escalated':
             tickets = tickets.filter(is_escalated=True)
         else:
             tickets = tickets.filter(status=status_filter)
+
+
+    """if status_filter:
+        if status_filter == 'escalated':
+            tickets = tickets.filter(is_escalated=True)
+        else:
+            tickets = tickets.filter(status=status_filter)"""
     """if status_filter:
         if status_filter == 'escalated':
             tickets = tickets.filter(is_escalated=True)
@@ -1807,59 +1815,70 @@ def export_tickets_to_excel(tickets, include_terminal=False, customer_name=None,
 
     return response
 
+from django.shortcuts import render, redirect, get_object_or_404
+from django.core.paginator import Paginator
+from .models import VersionControl, VersionComment
+from .forms import VersionControlForm
+
 def version_controls(request):
+    print("view reached") 
     form = VersionControlForm()
 
     if request.method == 'POST':
         if 'create' in request.POST or 'create_another' in request.POST:
             form = VersionControlForm(request.POST)
             if form.is_valid():
+                print("form is valid")
                 form.save()
                 if 'create_another' in request.POST:
                     form = VersionControlForm()
                 else:
                     return redirect('version_controls')
-
-    # Initial unfiltered queryset
+            else:
+                print("Form is not valid")
     versions = VersionControl.objects.all().order_by('-created_at')
 
-    # Handle AJAX filter request
+    # Handle AJAX filtering
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         terminal = request.GET.get('terminal')
         firmware = request.GET.get('firmware')
         app_version = request.GET.get('app_version')
+        manufacturer = request.GET.get('manufacturer')
 
         if terminal and terminal != 'All':
-            versions = versions.filter(terminal=terminal)
-        if firmware and firmware != 'All':
-            versions = versions.filter(firmware=firmware)
-        if app_version and app_version != 'All':
-            versions = versions.filter(app_version=app_version)
+            versions = versions.filter(terminal__id=terminal)
+        if manufacturer and manufacturer != 'All':
+            versions = versions.filter(manufacturer=manufacturer)
+        
 
         return render(request, 'core/helpdesk/partials/version_table.html', {
             'versions': versions
         })
 
+    # Paginate the full list
     paginator = Paginator(versions, 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
-    # Get terminals with their branch_name and id only
-    terminals = VersionControl.objects.select_related('terminal').values('terminal__branch_name', 'terminal__id').distinct()
+    # Terminal filter options
+    terminals = VersionControl.objects.select_related('terminal').values(
+        'terminal__branch_name', 'terminal__id'
+    ).distinct()
 
     context = {
         'form': form,
-        'versions': versions,
-        'page_obj':page_obj,
+        'page_obj': page_obj,
+        'versions': page_obj,  # This line ensures compatibility with both paginated and non-paginated loops
         'terminals': terminals,
-        'firmwares': VersionControl.objects.values_list('firmware', flat=True).distinct(),
-        'app_versions': VersionControl.objects.values_list('app_version', flat=True).distinct(),
+        'manufacturers': VersionControl.objects.values_list('manufacturer', flat=True).distinct(),
+        #'firmwares': VersionControl.objects.values_list('firmware', flat=True).distinct(),
+        #'app_versions': VersionControl.objects.values_list('app_version', flat=True).distinct(),
     }
     return render(request, 'core/helpdesk/version_control.html', context)
 
 def version_detail(request, pk):
     version = get_object_or_404(VersionControl, pk=pk)
-    comments = version.comments.all().order_by('-created')  # Latest first
+    comments = version.comments.all().order_by('-created')  # Assuming a related_name='comments'
 
     if request.method == 'POST':
         comment_text = request.POST.get('comment')
@@ -1870,8 +1889,18 @@ def version_detail(request, pk):
     return render(request, 'core/helpdesk/version_detail.html', {
         'version': version,
         'comments': comments,
-        
     })
+
+
+"""
+def create_version(request):
+    if request.method == 'POST' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        form = VersionControlForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return JsonResponse({'success': True})
+        else:
+            return JsonResponse({'success': False, 'errors': form.errors})"""
 
 
 def edit_version(request, pk):
